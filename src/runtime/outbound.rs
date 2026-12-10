@@ -49,8 +49,8 @@ pub async fn log_message(message: String) -> Result<()> {
 pub mod device_plugin {
 	use super::{RUNTIME, Result};
 	pub use crate::outbound::{
-		DEVICE_LAYOUT_VERSION, DeviceLayout, DeviceLayoutCanvas, DeviceLayoutControl, DeviceLayoutSurface,
-		DeviceLayoutSurfaceKind, DeviceRegistrationOptions,
+		DEVICE_LAYOUT_VERSION, DeviceCapabilities, DeviceLayout, DeviceLayoutCanvas, DeviceLayoutControl,
+		DeviceLayoutSurface, DeviceLayoutSurfaceKind, DeviceRegistrationOptions,
 	};
 
 	pub async fn register_device(

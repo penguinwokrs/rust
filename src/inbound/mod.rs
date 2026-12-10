@@ -56,6 +56,7 @@ pub(crate) struct GenericInstancePayload {
 enum InboundEventType {
 	/* Global events */
 	SetImage(SetImageEvent),
+	SetImages(SetImagesEvent),
 	SetBrightness(SetBrightnessEvent),
 	DidReceiveGlobalSettings(DidReceiveGlobalSettingsEvent),
 	DeviceDidConnect(DeviceDidConnectEvent),
@@ -89,6 +90,19 @@ pub trait GlobalEventHandler: Send + Sync {
 	}
 
 	async fn device_plugin_set_image(&self, _event: SetImageEvent) -> Result<()> {
+		Ok(())
+	}
+
+	async fn device_plugin_set_images(&self, event: SetImagesEvent) -> Result<()> {
+		for item in event.images {
+			self.device_plugin_set_image(SetImageEvent {
+				device: event.device.clone(),
+				controller: item.controller,
+				position: item.position,
+				image: item.image,
+			})
+			.await?;
+		}
 		Ok(())
 	}
 
@@ -163,6 +177,13 @@ pub(crate) async fn process_incoming_messages(
 				InboundEventType::SetImage(event) => {
 					if let Some(h) = GLOBAL_EVENT_HANDLER.get() {
 						h.device_plugin_set_image(event).await
+					} else {
+						Ok(())
+					}
+				}
+				InboundEventType::SetImages(event) => {
+					if let Some(h) = GLOBAL_EVENT_HANDLER.get() {
+						h.device_plugin_set_images(event).await
 					} else {
 						Ok(())
 					}
