@@ -48,6 +48,10 @@ pub async fn log_message(message: String) -> Result<()> {
 /// Outbound events sent by plugins that add support for new devices
 pub mod device_plugin {
 	use super::{RUNTIME, Result};
+	pub use crate::outbound::{
+		DEVICE_LAYOUT_VERSION, DeviceLayout, DeviceLayoutCanvas, DeviceLayoutControl, DeviceLayoutSurface,
+		DeviceLayoutSurfaceKind, DeviceRegistrationOptions,
+	};
 
 	pub async fn register_device(
 		id: String,
@@ -59,6 +63,23 @@ pub mod device_plugin {
 	) -> Result<()> {
 		if let Some(mgr) = RUNTIME.outbound.lock().await.as_mut() {
 			mgr.register_device(id, name, rows, columns, encoders, r#type).await?;
+		}
+		Ok(())
+	}
+
+	#[allow(clippy::too_many_arguments)]
+	pub async fn register_device_with_options(
+		id: String,
+		name: String,
+		rows: u8,
+		columns: u8,
+		encoders: u8,
+		r#type: u8,
+		options: DeviceRegistrationOptions,
+	) -> Result<()> {
+		if let Some(mgr) = RUNTIME.outbound.lock().await.as_mut() {
+			mgr.register_device_with_options(id, name, rows, columns, encoders, r#type, options)
+				.await?;
 		}
 		Ok(())
 	}

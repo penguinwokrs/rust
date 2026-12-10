@@ -4,7 +4,95 @@ use crate::OpenActionResult as Result;
 
 use serde::Serialize;
 
+pub const DEVICE_LAYOUT_VERSION: u8 = 1;
+
+#[derive(Clone, Debug, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct DeviceLayout {
+	pub canvas: DeviceLayoutCanvas,
+	#[serde(skip_serializing_if = "Vec::is_empty")]
+	pub surfaces: Vec<DeviceLayoutSurface>,
+	pub controls: Vec<DeviceLayoutControl>,
+}
+
+#[derive(Clone, Debug, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct DeviceLayoutCanvas {
+	pub width: u16,
+	pub height: u16,
+	#[serde(skip_serializing_if = "Option::is_none")]
+	pub unit: Option<String>,
+}
+
+#[derive(Clone, Debug, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct DeviceLayoutSurface {
+	pub id: String,
+	#[serde(skip_serializing_if = "Option::is_none")]
+	pub kind: Option<DeviceLayoutSurfaceKind>,
+	pub x: u16,
+	pub y: u16,
+	pub width: u16,
+	pub height: u16,
+	#[serde(skip_serializing_if = "Option::is_none")]
+	pub pixel_width: Option<u16>,
+	#[serde(skip_serializing_if = "Option::is_none")]
+	pub pixel_height: Option<u16>,
+}
+
+#[derive(Clone, Copy, Debug, Serialize, PartialEq, Eq)]
+pub enum DeviceLayoutSurfaceKind {
+	#[serde(rename = "display")]
+	Display,
+	#[serde(rename = "touchstrip")]
+	TouchStrip,
+}
+
+#[derive(Clone, Debug, Serialize, PartialEq, Eq)]
+#[serde(tag = "shape", rename_all = "camelCase")]
+pub enum DeviceLayoutControl {
+	#[serde(rename_all = "camelCase")]
+	Rect {
+		controller: String,
+		position: u8,
+		x: u16,
+		y: u16,
+		width: u16,
+		height: u16,
+		#[serde(skip_serializing_if = "Option::is_none")]
+		pixel_width: Option<u16>,
+		#[serde(skip_serializing_if = "Option::is_none")]
+		pixel_height: Option<u16>,
+		#[serde(skip_serializing_if = "Option::is_none")]
+		surface: Option<String>,
+	},
+	#[serde(rename_all = "camelCase")]
+	Circle {
+		controller: String,
+		position: u8,
+		cx: u16,
+		cy: u16,
+		r: u16,
+		#[serde(skip_serializing_if = "Option::is_none")]
+		pixel_width: Option<u16>,
+		#[serde(skip_serializing_if = "Option::is_none")]
+		pixel_height: Option<u16>,
+		#[serde(skip_serializing_if = "Option::is_none")]
+		surface: Option<String>,
+	},
+}
+
+#[derive(Clone, Default, Debug, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct DeviceRegistrationOptions {
+	#[serde(skip_serializing_if = "Option::is_none")]
+	pub layout_version: Option<u8>,
+	#[serde(skip_serializing_if = "Option::is_none")]
+	pub layout: Option<DeviceLayout>,
+}
+
 #[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct DeviceInfo {
 	pub id: String,
 	pub name: String,
@@ -12,6 +100,8 @@ pub struct DeviceInfo {
 	pub columns: u8,
 	pub encoders: u8,
 	pub r#type: u8,
+	#[serde(flatten)]
+	pub options: DeviceRegistrationOptions,
 }
 
 #[derive(Serialize)]
@@ -46,6 +136,29 @@ impl OutboundEventManager {
 		encoders: u8,
 		r#type: u8,
 	) -> Result<()> {
+		self.register_device_with_options(
+			id,
+			name,
+			rows,
+			columns,
+			encoders,
+			r#type,
+			DeviceRegistrationOptions::default(),
+		)
+		.await
+	}
+
+	#[allow(clippy::too_many_arguments)]
+	pub async fn register_device_with_options(
+		&mut self,
+		id: String,
+		name: String,
+		rows: u8,
+		columns: u8,
+		encoders: u8,
+		r#type: u8,
+		options: DeviceRegistrationOptions,
+	) -> Result<()> {
 		self.send_event(PayloadEvent {
 			event: "registerDevice",
 			payload: DeviceInfo {
@@ -55,6 +168,7 @@ impl OutboundEventManager {
 				columns,
 				encoders,
 				r#type,
+				options,
 			},
 		})
 		.await
@@ -132,5 +246,70 @@ impl OutboundEventManager {
 			},
 		})
 		.await
+	}
+}
+
+#[cfg(test)]
+mod tests {
+	use super::*;
+
+	#[test]
+	fn serialises_device_registration_with_and_without_layout() {
+		let plain = serde_json::to_value(DeviceInfo {
+			id: "dev-1".into(),
+			name: "Test Deck".into(),
+			rows: 2,
+			columns: 5,
+			encoders: 4,
+			r#type: 7,
+			options: DeviceRegistrationOptions::default(),
+		})
+		.unwrap();
+		assert!(plain.get("layout").is_none());
+		assert!(plain.get("layoutVersion").is_none());
+
+		let with_layout = serde_json::to_value(DeviceInfo {
+			id: "dev-1".into(),
+			name: "Test Deck".into(),
+			rows: 2,
+			columns: 5,
+			encoders: 4,
+			r#type: 7,
+			options: DeviceRegistrationOptions {
+				layout_version: Some(DEVICE_LAYOUT_VERSION),
+				layout: Some(DeviceLayout {
+					canvas: DeviceLayoutCanvas {
+						width: 800,
+						height: 480,
+						unit: Some("px".into()),
+					},
+					surfaces: vec![DeviceLayoutSurface {
+						id: "touchstrip".into(),
+						kind: Some(DeviceLayoutSurfaceKind::TouchStrip),
+						x: 0,
+						y: 344,
+						width: 800,
+						height: 130,
+						pixel_width: Some(800),
+						pixel_height: Some(130),
+					}],
+					controls: vec![DeviceLayoutControl::Rect {
+						controller: "Keypad".into(),
+						position: 0,
+						x: 32,
+						y: 24,
+						width: 112,
+						height: 112,
+						pixel_width: Some(112),
+						pixel_height: Some(112),
+						surface: None,
+					}],
+				}),
+			},
+		})
+		.unwrap();
+		assert_eq!(with_layout["layoutVersion"], 1);
+		assert_eq!(with_layout["layout"]["canvas"]["width"], 800);
+		assert_eq!(with_layout["layout"]["surfaces"][0]["kind"], "touchstrip");
 	}
 }

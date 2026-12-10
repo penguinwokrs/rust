@@ -3,6 +3,11 @@ mod misc;
 mod settings;
 mod states;
 
+pub use devices::{
+	DEVICE_LAYOUT_VERSION, DeviceLayout, DeviceLayoutCanvas, DeviceLayoutControl, DeviceLayoutSurface,
+	DeviceLayoutSurfaceKind, DeviceRegistrationOptions,
+};
+
 use crate::OpenActionResult as Result;
 
 use futures_util::{SinkExt, stream::SplitSink};
