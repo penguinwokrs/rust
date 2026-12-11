@@ -35,7 +35,42 @@ pub struct SetImageEvent {
 }
 
 #[derive(Clone, Debug, Deserialize)]
+pub struct BatchImageItem {
+	pub controller: Option<String>,
+	pub position: Option<u8>,
+	pub image: Option<String>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+pub struct SetImagesEvent {
+	pub device: String,
+	pub images: Vec<BatchImageItem>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
 pub struct SetBrightnessEvent {
 	pub device: String,
 	pub brightness: u8,
+}
+
+#[cfg(test)]
+mod tests {
+	use super::*;
+
+	#[test]
+	fn deserialises_set_images_event() {
+		let json = r#"{
+			"device": "dev-1",
+			"images": [
+				{ "controller": "Keypad", "position": 0, "image": "data:image/jpeg;base64,AAAA" },
+				{ "controller": "Encoder", "position": 1, "image": null }
+			]
+		}"#;
+		let event: SetImagesEvent = serde_json::from_str(json).unwrap();
+		assert_eq!(event.device, "dev-1");
+		assert_eq!(event.images.len(), 2);
+		assert_eq!(event.images[0].controller.as_deref(), Some("Keypad"));
+		assert_eq!(event.images[0].position, Some(0));
+		assert!(event.images[1].image.is_none());
+	}
 }

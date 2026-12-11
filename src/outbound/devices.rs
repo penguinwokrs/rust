@@ -84,11 +84,21 @@ pub enum DeviceLayoutControl {
 
 #[derive(Clone, Default, Debug, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
+pub struct DeviceCapabilities {
+	pub batch_images: bool,
+	#[serde(skip_serializing_if = "Option::is_none")]
+	pub has_display: Option<bool>,
+}
+
+#[derive(Clone, Default, Debug, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
 pub struct DeviceRegistrationOptions {
 	#[serde(skip_serializing_if = "Option::is_none")]
 	pub layout_version: Option<u8>,
 	#[serde(skip_serializing_if = "Option::is_none")]
 	pub layout: Option<DeviceLayout>,
+	#[serde(skip_serializing_if = "Option::is_none")]
+	pub capabilities: Option<DeviceCapabilities>,
 }
 
 #[derive(Clone, Serialize)]
@@ -305,11 +315,17 @@ mod tests {
 						surface: None,
 					}],
 				}),
+				capabilities: Some(DeviceCapabilities {
+					batch_images: true,
+					has_display: Some(true),
+				}),
 			},
 		})
 		.unwrap();
 		assert_eq!(with_layout["layoutVersion"], 1);
 		assert_eq!(with_layout["layout"]["canvas"]["width"], 800);
 		assert_eq!(with_layout["layout"]["surfaces"][0]["kind"], "touchstrip");
+		assert_eq!(with_layout["capabilities"]["batchImages"], true);
+		assert_eq!(with_layout["capabilities"]["hasDisplay"], true);
 	}
 }

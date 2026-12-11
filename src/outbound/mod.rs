@@ -4,8 +4,8 @@ mod settings;
 mod states;
 
 pub use devices::{
-	DEVICE_LAYOUT_VERSION, DeviceLayout, DeviceLayoutCanvas, DeviceLayoutControl, DeviceLayoutSurface,
-	DeviceLayoutSurfaceKind, DeviceRegistrationOptions,
+	DEVICE_LAYOUT_VERSION, DeviceCapabilities, DeviceLayout, DeviceLayoutCanvas, DeviceLayoutControl,
+	DeviceLayoutSurface, DeviceLayoutSurfaceKind, DeviceRegistrationOptions,
 };
 
 use crate::OpenActionResult as Result;
