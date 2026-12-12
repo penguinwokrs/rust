@@ -48,6 +48,8 @@ pub(crate) struct GenericInstancePayload {
 	#[serde(default)]
 	pub state: u16,
 	pub is_in_multi_action: bool,
+	#[serde(default)]
+	pub background_transparent: bool,
 }
 
 #[derive(Clone, Deserialize)]
@@ -58,6 +60,7 @@ enum InboundEventType {
 	SetImage(SetImageEvent),
 	SetImages(SetImagesEvent),
 	SetBrightness(SetBrightnessEvent),
+	DeviceBackgroundDidChange(DeviceBackgroundDidChangeEvent),
 	DidReceiveGlobalSettings(DidReceiveGlobalSettingsEvent),
 	DeviceDidConnect(DeviceDidConnectEvent),
 	DeviceDidDisconnect(DeviceDidDisconnectEvent),
@@ -103,6 +106,14 @@ pub trait GlobalEventHandler: Send + Sync {
 			})
 			.await?;
 		}
+		Ok(())
+	}
+
+	async fn device_plugin_set_images_binary(&self, _event: SetImagesBinaryEvent) -> Result<()> {
+		Ok(())
+	}
+
+	async fn device_background_did_change(&self, _event: DeviceBackgroundDidChangeEvent) -> Result<()> {
 		Ok(())
 	}
 
@@ -164,6 +175,19 @@ pub(crate) async fn process_incoming_messages(
 			continue;
 		};
 
+		if let Message::Binary(bytes) = data {
+			if let Some(event) = decode_binary_batch(&bytes) {
+				if let Some(h) = GLOBAL_EVENT_HANDLER.get()
+					&& let Err(error) = h.device_plugin_set_images_binary(event).await
+				{
+					log::error!("Failed to process binary batch event: {}", error);
+				}
+			} else {
+				log::warn!("Unknown binary frame received ({} bytes)", bytes.len());
+			}
+			continue;
+		}
+
 		if let Message::Text(text) = data {
 			let decoded: InboundEventType = match serde_json::from_str(&text) {
 				Ok(event) => event,
@@ -191,6 +215,13 @@ pub(crate) async fn process_incoming_messages(
 				InboundEventType::SetBrightness(event) => {
 					if let Some(h) = GLOBAL_EVENT_HANDLER.get() {
 						h.device_plugin_set_brightness(event).await
+					} else {
+						Ok(())
+					}
+				}
+				InboundEventType::DeviceBackgroundDidChange(event) => {
+					if let Some(h) = GLOBAL_EVENT_HANDLER.get() {
+						h.device_background_did_change(event).await
 					} else {
 						Ok(())
 					}

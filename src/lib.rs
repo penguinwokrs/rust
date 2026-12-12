@@ -8,9 +8,10 @@ pub use crate::runtime::*;
 /// Events that do not relate to a specific instance of an action
 pub mod global_events {
 	pub use super::inbound::{
-		BatchImageItem, DeviceDidConnectEvent, DeviceDidDisconnectEvent, DidReceiveGlobalSettingsEvent,
-		GlobalEventHandler, SetBrightnessEvent, SetImageEvent, SetImagesEvent, ShowSettingsInterfaceEvent,
-		SystemDidWakeUpEvent, set_global_event_handler,
+		BatchImageItem, BinaryBatchImageItem, BinaryImageFormat, DeviceBackgroundDidChangeEvent, DeviceDidConnectEvent,
+		DeviceDidDisconnectEvent, DidReceiveGlobalSettingsEvent, GlobalEventHandler, SetBrightnessEvent, SetImageEvent,
+		SetImagesBinaryEvent, SetImagesEvent, ShowSettingsInterfaceEvent, SystemDidWakeUpEvent, decode_binary_batch,
+		encode_binary_batch, set_global_event_handler,
 	};
 }
 
