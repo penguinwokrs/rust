@@ -23,6 +23,8 @@ pub struct Instance {
 	pub is_in_multi_action: bool,
 	/// Index of the currently active state within the states defined in the plugin manifest
 	pub current_state_index: std::sync::atomic::AtomicU16,
+	/// Hint indicating that the device currently renders a transparent background behind keys
+	pub background_transparent: std::sync::atomic::AtomicBool,
 	pub(crate) settings_json: RwLock<Value>,
 }
 

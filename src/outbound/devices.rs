@@ -82,10 +82,20 @@ pub enum DeviceLayoutControl {
 	},
 }
 
+fn is_false(value: &bool) -> bool {
+	!*value
+}
+
 #[derive(Clone, Default, Debug, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct DeviceCapabilities {
 	pub batch_images: bool,
+	#[serde(skip_serializing_if = "is_false")]
+	pub binary_batch: bool,
+	#[serde(skip_serializing_if = "is_false")]
+	pub hardware_background_layer: bool,
+	#[serde(skip_serializing_if = "Option::is_none")]
+	pub key_rotation: Option<u16>,
 	#[serde(skip_serializing_if = "Option::is_none")]
 	pub has_display: Option<bool>,
 }
@@ -317,6 +327,9 @@ mod tests {
 				}),
 				capabilities: Some(DeviceCapabilities {
 					batch_images: true,
+					binary_batch: true,
+					hardware_background_layer: true,
+					key_rotation: Some(180),
 					has_display: Some(true),
 				}),
 			},
@@ -326,6 +339,9 @@ mod tests {
 		assert_eq!(with_layout["layout"]["canvas"]["width"], 800);
 		assert_eq!(with_layout["layout"]["surfaces"][0]["kind"], "touchstrip");
 		assert_eq!(with_layout["capabilities"]["batchImages"], true);
+		assert_eq!(with_layout["capabilities"]["binaryBatch"], true);
+		assert_eq!(with_layout["capabilities"]["hardwareBackgroundLayer"], true);
+		assert_eq!(with_layout["capabilities"]["keyRotation"], 180);
 		assert_eq!(with_layout["capabilities"]["hasDisplay"], true);
 	}
 }

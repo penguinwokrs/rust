@@ -86,6 +86,7 @@ pub(crate) async fn handle_will_appear(event: AppearEvent) -> Result<()> {
 			coordinates: event.payload.coordinates,
 			is_in_multi_action: event.payload.is_in_multi_action,
 			current_state_index: std::sync::atomic::AtomicU16::new(event.payload.state),
+			background_transparent: std::sync::atomic::AtomicBool::new(event.payload.background_transparent),
 			settings_json: RwLock::new(event.payload.settings.clone()),
 		});
 		RUNTIME.instances.insert(instance_id.clone(), ins.clone());
